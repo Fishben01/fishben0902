@@ -1,0 +1,15 @@
+{{- if .Values.nginx.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-nginx-service
+spec:
+  type: {{ .Values.nginx.service.type }}
+  selector:
+    app: nginx
+  ports:
+    - protocol: TCP
+      port: {{ .Values.nginx.service.port }}
+      targetPort: 80
+      nodePort: {{ .Values.nginx.service.nodePort }}
+{{- end }}

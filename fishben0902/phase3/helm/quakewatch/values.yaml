@@ -1,0 +1,49 @@
+replicaCount: 2
+
+image:
+  repository: fishben/project
+  tag: phase3
+  pullPolicy: IfNotPresent
+
+app:
+  name: flask-app
+  port: 3001
+  env: production
+  secretKey: quakewatch-secret
+
+service:
+  type: ClusterIP
+  port: 3001
+
+persistence:
+  enabled: true
+  storageClassName: manual
+  size: 1Gi
+  hostPath: /data/flask-app
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  averageUtilization: 50
+
+nginx:
+  enabled: true
+  replicas: 2
+  image: nginx:1.15.12
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30080
+
+cronjob:
+  enabled: true
+  schedule: "*/5 * * * *"

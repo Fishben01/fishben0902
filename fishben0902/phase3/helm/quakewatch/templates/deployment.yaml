@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "quakewatch.fullname" . }}-deployment
+  labels:
+    app: {{ include "quakewatch.name" . }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "quakewatch.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "quakewatch.name" . }}
+    spec:
+      containers:
+        - name: {{ include "quakewatch.name" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.app.port }}
+          env:
+            - name: APP_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "quakewatch.fullname" . }}-config
+                  key: APP_ENV
+            - name: APP_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "quakewatch.fullname" . }}-config
+                  key: APP_PORT
+            - name: APP_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "quakewatch.fullname" . }}-secret
+                  key: APP_SECRET_KEY
+          volumeMounts:
+            - name: flask-app-storage
+              mountPath: /app/data
+          resources:
+            requests:
+              cpu: {{ .Values.resources.requests.cpu | quote }}
+              memory: {{ .Values.resources.requests.memory | quote }}
+            limits:
+              cpu: {{ .Values.resources.limits.cpu | quote }}
+              memory: {{ .Values.resources.limits.memory | quote }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.app.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.app.port }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: flask-app-storage
+          persistentVolumeClaim:
+            claimName: {{ include "quakewatch.fullname" . }}-pvc
